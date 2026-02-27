@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Budget Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --accent: #4f8ef7;
+      --accent2: #f7914f;
+      --danger: #f74f4f;
+      --green: #4fcf8e;
+      --text: #e8eaf0;
+      --muted: #7a7f9a;
+      --radius: 14px;
+      --shadow: 0 4px 24px rgba(0,0,0,0.4);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: clamp(1.4rem, 4vw, 2rem);
+      font-weight: 700;
+      margin-bottom: 24px;
+      letter-spacing: -0.5px;
+    }
+    h1 span { color: var(--accent); }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    /* Quick buttons */
+    .quick-btns {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 400px) {
+      .quick-btns { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .btn-quick {
+      background: var(--surface2);
+      color: var(--text);
+      border: 2px solid transparent;
+      border-radius: 10px;
+      padding: 14px 4px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      touch-action: manipulation;
+    }
+
+    .btn-quick:hover { background: var(--accent); border-color: var(--accent); }
+    .btn-quick:active { transform: scale(0.94); }
+
+    /* Custom input row */
+    .custom-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .custom-row input {
+      flex: 1;
+      background: var(--surface2);
+      border: 2px solid var(--surface2);
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .custom-row input:focus { border-color: var(--accent); }
+    .custom-row input::placeholder { color: var(--muted); }
+
+    .btn-add {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 20px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    .btn-add:hover { background: #3a76e0; }
+    .btn-add:active { transform: scale(0.94); }
+
+    /* Stats row */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 360px) {
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 16px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: clamp(1.1rem, 3.5vw, 1.5rem);
+      font-weight: 800;
+    }
+
+    .stat-value.accent  { color: var(--accent); }
+    .stat-value.orange  { color: var(--accent2); }
+    .stat-value.green   { color: var(--green); }
+
+    /* Target setting */
+    .target-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .target-row label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .target-row input {
+      width: 110px;
+      background: var(--surface2);
+      border: 2px solid var(--surface2);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .target-row input:focus { border-color: var(--accent2); }
+
+    .btn-target {
+      background: var(--accent2);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+      touch-action: manipulation;
+    }
+
+    .btn-target:hover { background: #e0793a; }
+
+    .target-badge {
+      font-size: 0.82rem;
+      color: var(--accent2);
+      font-weight: 600;
+    }
+
+    /* Chart */
+    .chart-wrap {
+      position: relative;
+      height: clamp(200px, 45vw, 320px);
+    }
+
+    /* Day tabs */
+    .day-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .btn-day {
+      background: var(--surface2);
+      color: var(--muted);
+      border: 2px solid transparent;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+      touch-action: manipulation;
+      white-space: nowrap;
+    }
+
+    .btn-day:hover { color: var(--text); background: #2c3050; }
+    .btn-day.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-day.has-data { color: var(--text); }
+
+    /* Past-day add row */
+    .past-add-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--surface2);
+    }
+
+    .past-add-row input {
+      flex: 1;
+      background: var(--surface2);
+      border: 2px solid var(--surface2);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .past-add-row input:focus { border-color: var(--accent); }
+    .past-add-row input::placeholder { color: var(--muted); }
+
+    .btn-past-add {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    .btn-past-add:hover { background: #3a76e0; }
+
+    /* Log */
+    .log-list {
+      list-style: none;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .log-list::-webkit-scrollbar { width: 4px; }
+    .log-list::-webkit-scrollbar-track { background: transparent; }
+    .log-list::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 4px; }
+
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--surface2);
+      font-size: 0.9rem;
+      gap: 8px;
+    }
+
+    .log-item:last-child { border-bottom: none; }
+    .log-item .log-time { color: var(--muted); font-size: 0.82rem; flex-shrink: 0; }
+    .log-amount { font-weight: 700; color: var(--accent); flex: 1; text-align: right; }
+
+    /* Inline edit */
+    .log-item.editing .log-amount { display: none; }
+    .edit-input {
+      width: 90px;
+      background: var(--surface2);
+      border: 2px solid var(--accent);
+      border-radius: 8px;
+      padding: 4px 8px;
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 700;
+      outline: none;
+      flex: 1;
+      text-align: right;
+    }
+
+    .btn-icon {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.9rem;
+      padding: 3px 6px;
+      border-radius: 6px;
+      transition: color 0.15s, background 0.15s;
+      touch-action: manipulation;
+      flex-shrink: 0;
+    }
+
+    .btn-icon:hover { color: var(--text); background: var(--surface2); }
+    .btn-icon.save:hover { color: var(--green); background: rgba(79,207,142,0.12); }
+    .btn-icon.del:hover  { color: var(--danger); background: rgba(247,79,79,0.12); }
+    .btn-icon.cancel:hover { color: var(--muted); }
+
+    .empty-msg { color: var(--muted); font-size: 0.88rem; text-align: center; padding: 14px 0; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--green);
+      color: #0f1117;
+      padding: 10px 22px;
+      border-radius: 50px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      box-shadow: var(--shadow);
+      transition: transform 0.3s cubic-bezier(.34,1.56,.64,1);
+      pointer-events: none;
+      z-index: 999;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* Layout */
+    .layout {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <h1>Budget <span>Tracker</span></h1>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Today</div>
+      <div class="stat-value accent" id="stat-today">0 €</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">7-Day Avg</div>
+      <div class="stat-value orange" id="stat-avg">0 €</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">7-Day Total</div>
+      <div class="stat-value green" id="stat-total">0 €</div>
+    </div>
+  </div>
+
+  <!-- Quick Spend -->
+  <div class="card">
+    <div class="card-title">Quick Spend</div>
+    <div class="quick-btns">
+      <button class="btn-quick" onclick="addAmount(5)">5 €</button>
+      <button class="btn-quick" onclick="addAmount(10)">10 €</button>
+      <button class="btn-quick" onclick="addAmount(20)">20 €</button>
+      <button class="btn-quick" onclick="addAmount(50)">50 €</button>
+      <button class="btn-quick" onclick="addAmount(100)">100 €</button>
+    </div>
+    <div class="custom-row">
+      <input type="number" id="custom-input" placeholder="Custom amount (€)" min="0.01" step="0.01" />
+      <button class="btn-add" onclick="addCustom()">+ Add</button>
+    </div>
+  </div>
+
+  <!-- Chart -->
+  <div class="card">
+    <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
+      <span>Last 7 Days</span>
+      <div class="target-row">
+        <label for="target-input">Target:</label>
+        <input type="number" id="target-input" placeholder="e.g. 30" min="0" step="0.01" />
+        <button class="btn-target" onclick="setTarget()">Set</button>
+        <span class="target-badge" id="target-badge"></span>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="chart"></canvas>
+    </div>
+  </div>
+
+  <!-- History Log -->
+  <div class="card">
+    <div class="card-title">Day History</div>
+    <div class="day-tabs" id="day-tabs"></div>
+    <ul class="log-list" id="log-list"></ul>
+    <div class="past-add-row" id="past-add-row">
+      <input type="number" id="past-input" placeholder="Add amount (€)" min="0.01" step="0.01" />
+      <button class="btn-past-add" onclick="addEntryToDay()">+ Add</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Storage helpers ────────────────────────────────────────────────────────────
+const STORAGE_KEY = 'budgettracker_v1';
+
+function loadData() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
+  catch { return {}; }
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+// ── Date helpers ───────────────────────────────────────────────────────────────
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function last7Keys() {
+  const keys = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    keys.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`);
+  }
+  return keys;
+}
+
+function shortLabel(dateKey) {
+  const [y, m, day] = dateKey.split('-').map(Number);
+  const d = new Date(y, m-1, day);
+  const names = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  return `${names[d.getDay()]} ${String(day).padStart(2,'0')}.${String(m).padStart(2,'0')}`;
+}
+
+function tabLabel(dateKey) {
+  const today = todayKey();
+  const [y, m, day] = dateKey.split('-').map(Number);
+  const d = new Date(y, m-1, day);
+  const names = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  if (dateKey === today) return 'Today';
+  return `${names[d.getDay()]} ${String(day).padStart(2,'0')}.${String(m).padStart(2,'0')}`;
+}
+
+// ── State ──────────────────────────────────────────────────────────────────────
+let data = loadData();
+let chart;
+let selectedDay = todayKey();
+
+// ── Core logic ─────────────────────────────────────────────────────────────────
+function addAmount(amount) {
+  const key = todayKey();
+  if (!data[key]) data[key] = { entries: [] };
+  data[key].entries.push({ amount, time: new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }) });
+  saveData(data);
+  refresh();
+  showToast(`+${formatEur(amount)} recorded`);
+}
+
+function addCustom() {
+  const input = document.getElementById('custom-input');
+  const val = parseFloat(input.value);
+  if (!val || val <= 0) { shakeInput(input); return; }
+  addAmount(Math.round(val * 100) / 100);
+  input.value = '';
+}
+
+function addEntryToDay() {
+  const input = document.getElementById('past-input');
+  const val = parseFloat(input.value);
+  if (!val || val <= 0) { shakeInput(input); return; }
+  const amount = Math.round(val * 100) / 100;
+  if (!data[selectedDay]) data[selectedDay] = { entries: [] };
+  const isToday = selectedDay === todayKey();
+  const timeStr = isToday
+    ? new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })
+    : '—';
+  data[selectedDay].entries.push({ amount, time: timeStr });
+  saveData(data);
+  input.value = '';
+  refresh();
+  showToast(`+${formatEur(amount)} added to ${tabLabel(selectedDay)}`);
+}
+
+function deleteEntry(dateKey, index) {
+  if (!data[dateKey]) return;
+  data[dateKey].entries.splice(index, 1);
+  saveData(data);
+  refresh();
+}
+
+function editEntry(dateKey, index) {
+  const listEl = document.getElementById('log-list');
+  const items = listEl.querySelectorAll('.log-item');
+  // items are rendered newest-first; index in DOM order = (entries.length - 1 - index)
+  const entries = data[dateKey].entries;
+  const domPos = entries.length - 1 - index;
+  const item = items[domPos];
+  if (!item || item.classList.contains('editing')) return;
+
+  const current = entries[index].amount;
+  item.classList.add('editing');
+
+  // Replace amount span with input, swap edit btn to save/cancel
+  const amountSpan = item.querySelector('.log-amount');
+  const editBtn = item.querySelector('.btn-icon.edit');
+
+  const inp = document.createElement('input');
+  inp.type = 'number';
+  inp.className = 'edit-input';
+  inp.value = current;
+  inp.min = '0.01';
+  inp.step = '0.01';
+  amountSpan.insertAdjacentElement('afterend', inp);
+  inp.focus();
+  inp.select();
+
+  editBtn.textContent = '✓';
+  editBtn.title = 'Save';
+  editBtn.classList.replace('edit', 'save');
+  editBtn.onclick = () => saveEdit(dateKey, index, inp);
+
+  const cancelBtn = document.createElement('button');
+  cancelBtn.className = 'btn-icon cancel';
+  cancelBtn.textContent = '✕';
+  cancelBtn.title = 'Cancel';
+  cancelBtn.onclick = () => { item.classList.remove('editing'); renderLog(dateKey); };
+  editBtn.insertAdjacentElement('afterend', cancelBtn);
+
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter') saveEdit(dateKey, index, inp);
+    if (e.key === 'Escape') { item.classList.remove('editing'); renderLog(dateKey); }
+  });
+}
+
+function saveEdit(dateKey, index, inp) {
+  const val = parseFloat(inp.value);
+  if (!val || val <= 0) { shakeInput(inp); return; }
+  data[dateKey].entries[index].amount = Math.round(val * 100) / 100;
+  saveData(data);
+  refresh();
+  showToast('Entry updated');
+}
+
+function selectDay(key) {
+  selectedDay = key;
+  renderLog(key);
+  renderDayTabs();
+}
+
+function setTarget() {
+  const input = document.getElementById('target-input');
+  const val = parseFloat(input.value);
+  if (!val || val <= 0) { shakeInput(input); return; }
+  data._target = Math.round(val * 100) / 100;
+  saveData(data);
+  input.value = '';
+  refresh();
+  showToast(`Target set to ${formatEur(data._target)}`);
+}
+
+// ── UI updates ────────────────────────────────────────────────────────────────
+function formatEur(n) {
+  return n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+}
+
+function dayTotal(key) {
+  if (!data[key] || !data[key].entries.length) return 0;
+  return data[key].entries.reduce((s, e) => s + e.amount, 0);
+}
+
+function refresh() {
+  const keys = last7Keys();
+  const today = todayKey();
+  const totals = keys.map(k => dayTotal(k));
+
+  // Stats
+  const todayTotal = dayTotal(today);
+  const nonZero = totals.filter(v => v > 0);
+  const avg = nonZero.length ? nonZero.reduce((s, v) => s + v, 0) / nonZero.length : 0;
+  const total7 = totals.reduce((s, v) => s + v, 0);
+
+  document.getElementById('stat-today').textContent = formatEur(todayTotal);
+  document.getElementById('stat-avg').textContent = formatEur(avg);
+  document.getElementById('stat-total').textContent = formatEur(total7);
+
+  // Target badge
+  const target = data._target || null;
+  const badge = document.getElementById('target-badge');
+  if (target) {
+    badge.textContent = formatEur(target) + '/day';
+    document.getElementById('target-input').placeholder = formatEur(target);
+  } else {
+    badge.textContent = '';
+    document.getElementById('target-input').placeholder = 'e.g. 30';
+  }
+
+  // Ensure selectedDay is still valid
+  if (!keys.includes(selectedDay)) selectedDay = today;
+
+  updateChart(keys, totals, target, avg);
+  renderDayTabs();
+  renderLog(selectedDay);
+}
+
+function renderDayTabs() {
+  const keys = last7Keys();
+  const container = document.getElementById('day-tabs');
+  container.innerHTML = keys.map(k => {
+    const hasData = dayTotal(k) > 0;
+    const isActive = k === selectedDay;
+    return `<button
+      class="btn-day${isActive ? ' active' : ''}${hasData && !isActive ? ' has-data' : ''}"
+      onclick="selectDay('${k}')"
+    >${tabLabel(k)}</button>`;
+  }).join('');
+}
+
+function updateChart(keys, totals, target, avg) {
+  const labels = keys.map(shortLabel);
+
+  const barColors = totals.map((v, i) => {
+    if (keys[i] === todayKey()) return 'rgba(79,142,247,0.85)';
+    return 'rgba(79,142,247,0.45)';
+  });
+
+  const datasets = [
+    {
+      label: 'Spent (€)',
+      data: totals,
+      backgroundColor: barColors,
+      borderColor: barColors.map(c => c.replace('0.85','1').replace('0.45','0.7')),
+      borderWidth: 2,
+      borderRadius: 6,
+      borderSkipped: false,
+    }
+  ];
+
+  if (avg > 0) {
+    datasets.push({
+      label: 'Average',
+      data: Array(7).fill(avg),
+      type: 'line',
+      borderColor: 'rgba(79,207,142,0.8)',
+      borderWidth: 2,
+      borderDash: [6, 4],
+      pointRadius: 0,
+      fill: false,
+      tension: 0,
+    });
+  }
+
+  if (target) {
+    datasets.push({
+      label: 'Target',
+      data: Array(7).fill(target),
+      type: 'line',
+      borderColor: 'rgba(247,145,79,0.9)',
+      borderWidth: 2.5,
+      borderDash: [4, 3],
+      pointRadius: 0,
+      fill: false,
+      tension: 0,
+    });
+  }
+
+  if (chart) {
+    chart.data.labels = labels;
+    chart.data.datasets = datasets;
+    chart.update('active');
+    return;
+  }
+
+  const ctx = document.getElementById('chart').getContext('2d');
+  chart = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      onClick: (_, elements) => {
+        if (elements.length) {
+          const idx = elements[0].index;
+          selectDay(last7Keys()[idx]);
+        }
+      },
+      plugins: {
+        legend: {
+          labels: { color: '#7a7f9a', font: { size: 12 }, boxWidth: 14, padding: 14 }
+        },
+        tooltip: {
+          backgroundColor: '#22263a',
+          titleColor: '#e8eaf0',
+          bodyColor: '#b0b4c8',
+          borderColor: '#4f8ef7',
+          borderWidth: 1,
+          padding: 10,
+          callbacks: {
+            label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(255,255,255,0.05)' },
+          ticks: { color: '#7a7f9a', font: { size: 11 } },
+        },
+        y: {
+          grid: { color: 'rgba(255,255,255,0.05)' },
+          ticks: { color: '#7a7f9a', font: { size: 11 }, callback: v => v + ' €' },
+          beginAtZero: true,
+        }
+      }
+    }
+  });
+}
+
+function renderLog(dateKey) {
+  const list = document.getElementById('log-list');
+  const entries = (data[dateKey] && data[dateKey].entries) ? data[dateKey].entries : [];
+
+  if (!entries.length) {
+    const label = dateKey === todayKey() ? 'today' : tabLabel(dateKey);
+    list.innerHTML = `<li class="empty-msg">No entries for ${label} yet.</li>`;
+    return;
+  }
+
+  list.innerHTML = [...entries].reverse().map((e, revIdx) => {
+    const realIdx = entries.length - 1 - revIdx;
+    return `<li class="log-item">
+      <span class="log-time">${e.time}</span>
+      <span class="log-amount">+${formatEur(e.amount)}</span>
+      <button class="btn-icon edit" onclick="editEntry('${dateKey}', ${realIdx})" title="Edit">✎</button>
+      <button class="btn-icon del"  onclick="deleteEntry('${dateKey}', ${realIdx})" title="Delete">🗑</button>
+    </li>`;
+  }).join('');
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function shakeInput(el) {
+  el.style.borderColor = 'var(--danger)';
+  el.animate([
+    { transform: 'translateX(-5px)' },
+    { transform: 'translateX(5px)' },
+    { transform: 'translateX(-4px)' },
+    { transform: 'translateX(4px)' },
+    { transform: 'translateX(0)' },
+  ], { duration: 300 });
+  setTimeout(() => el.style.borderColor = '', 600);
+}
+
+// Enter key support
+document.getElementById('custom-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addCustom();
+});
+document.getElementById('target-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') setTarget();
+});
+document.getElementById('past-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addEntryToDay();
+});
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+refresh();
+</script>
+</body>
+</html>
